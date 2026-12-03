@@ -14,13 +14,13 @@ export const DEFAULT_BACKGROUND_SLUG = 'pattern';
 const threads = Math.min(4, navigator.hardwareConcurrency ?? 4);
 
 const App = {
-  id: +import.meta.env.VITE_API_ID,
-  hash: import.meta.env.VITE_API_HASH,
+  id: 1, // Ваш api_id для gramsrv
+  hash: 'gramsrv', // Ваш api_hash для gramsrv
   pushServerKey: import.meta.env.VITE_PUSH_SERVER_KEY,
-  version: import.meta.env.VITE_VERSION,
-  versionFull: import.meta.env.VITE_VERSION_FULL,
-  build: +import.meta.env.VITE_BUILD,
-  langPackVersion: +import.meta.env.VITE_LANG_PACK_VERSION,
+  version: import.meta.env.VITE_VERSION || '1.0.0',
+  versionFull: import.meta.env.VITE_VERSION_FULL || '1.0.0',
+  build: +import.meta.env.VITE_BUILD || 1,
+  langPackVersion: +import.meta.env.VITE_LANG_PACK_VERSION || 1,
   langPack: 'webk',
   langPackCode: 'en',
   domains: MAIN_DOMAINS,
@@ -38,10 +38,6 @@ export function getAppVersionText() {
   return `Telegram Web${App.suffix} ${App.version} (${App.build})`;
 }
 
-if(App.isMainDomain) { // use Webogram credentials then
-  App.id = 2496;
-  App.hash = '8da85b0d5bfe62527e5b244c209159c3';
-  App.pushServerKey = 'BHEbKOXt-GD8MCTTYiAYT3I5R4MB0epIE7Tbbymj1uR0xJRE_7m27eXTVAC_P19TeZnO9413lRz-0oZ87JRPKPM';
-}
+// Блок с if(App.isMainDomain) удален, чтобы он не перезаписывал ваши ключи!
 
 export default App;
