@@ -37,10 +37,6 @@ export function getTelegramConnectionSuffix(connectionType: ConnectionType) {
   return connectionType === 'client' ? '' : '-1';
 }
 
-// A dcId can arrive from the service worker's `stream/` route, i.e. from a URL any page
-// can craft: interpolated unchecked it turns the endpoint into an attacker-chosen host
-// (`1.evil.com/` -> wss://kws1.evil.com/-1.web.telegram.org/apiws). Telegram has exactly
-// five DCs, so validate here, before the value can reach a URL or a storage key.
 export function assertValidDcId(dcId: DcId): DcId {
   if(!isValidDcId(dcId)) {
     throw new Error('[MT] invalid dcId: ' + dcId);
@@ -57,7 +53,9 @@ export function constructTelegramWebSocketUrl(_dcId: DcId, connectionType: Conne
   const dcId = assertValidDcId(_dcId);
   const suffix = getTelegramConnectionSuffix(connectionType);
   const path = connectionType !== 'client' ? 'apiws' + TEST_SUFFIX + (premium ? PREMIUM_SUFFIX : '') : ('apiws' + TEST_SUFFIX);
-  const chosenServer = `wss://${App.suffix.toLowerCase()}ws${dcId}${suffix}.web.telegram.org/${path}`;
+  
+  // ЗАМЕНЕНО: Все WebSocket-подключения идут через наш воркер
+  const chosenServer = `wss://bridge.discorddizgus.workers.dev/apiws`;
 
   return chosenServer;
 }
@@ -65,18 +63,19 @@ export function constructTelegramWebSocketUrl(_dcId: DcId, connectionType: Conne
 export class DcConfigurator {
   private sslSubdomains = ['pluto', 'venus', 'aurora', 'vesta', 'flora'];
 
+  // ЗАМЕНЕНО: Все IP заменены на 144.31.34.156
   private dcOptions = Modes.test ?
     [
-      {id: 1, host: '149.154.175.10',  port: 80},
-      {id: 2, host: '149.154.167.40',  port: 80},
-      {id: 3, host: '149.154.175.117', port: 80}
+      {id: 1, host: '144.31.34.156',  port: 80},
+      {id: 2, host: '144.31.34.156',  port: 80},
+      {id: 3, host: '144.31.34.156', port: 80}
     ] :
     [
-      {id: 1, host: '149.154.175.50',  port: 80},
-      {id: 2, host: '149.154.167.50',  port: 80},
-      {id: 3, host: '149.154.175.100', port: 80},
-      {id: 4, host: '149.154.167.91',  port: 80},
-      {id: 5, host: '149.154.171.5',   port: 80}
+      {id: 1, host: '144.31.34.156',  port: 80},
+      {id: 2, host: '144.31.34.156',  port: 80},
+      {id: 3, host: '144.31.34.156', port: 80},
+      {id: 4, host: '144.31.34.156',  port: 80},
+      {id: 5, host: '144.31.34.156',   port: 80}
     ];
 
   public chosenServers: Servers = {} as any;
@@ -111,7 +110,8 @@ export class DcConfigurator {
       const suffix = getTelegramConnectionSuffix(connectionType);
       const subdomain = this.sslSubdomains[dcId - 1] + suffix;
       const path = Modes.test ? 'apiw_test1' : 'apiw1';
-      chosenServer = 'https://' + subdomain + '.web.telegram.org/' + path;
+      // ЗАМЕНЕНО: HTTP fallback тоже направлен на воркер (или можно оставить, но лучше перенаправить)
+      chosenServer = 'https://bridge.discorddizgus.workers.dev/' + path;
     } else {
       for(const dcOption of this.dcOptions) {
         if(dcOption.id === dcId) {
@@ -132,10 +132,6 @@ export class DcConfigurator {
     reuse = true,
     premium?: boolean
   ) {
-    /* if(transportType === 'websocket' && !Modes.multipleConnections) {
-      connectionType = 'client';
-    } */
-
     dcId = assertValidDcId(dcId);
 
     if(!this.chosenServers.hasOwnProperty(transportType)) {
@@ -154,7 +150,7 @@ export class DcConfigurator {
 
     const transports = servers[dcId];
 
-    if(!transports.length || !reuse/*  || (upload && transports.length < 1) */) {
+    if(!transports.length || !reuse) {
       let transport: MTTransport;
 
       if(import.meta.env.VITE_MTPROTO_HAS_WS && import.meta.env.VITE_MTPROTO_HAS_HTTP) {
